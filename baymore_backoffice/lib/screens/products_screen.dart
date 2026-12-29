@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../components/app_feedback.dart';
 import '../models/product.dart';
+import '../services/api_client.dart';
 import '../services/product_service.dart';
 import '../theme/app_colors.dart';
 import 'product_form_screen.dart';
@@ -22,8 +24,36 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Future<void> _reload() async {
+    // Actualisation automatique de la liste après chaque action.
     setState(() => _future = _service.fetchAll());
-    await _future;
+    try {
+      await _future;
+    } on ApiException catch (e) {
+      if (mounted) showAppError(context, 'Actualisation impossible : ${e.message}');
+    } catch (_) {
+      if (mounted) showAppError(context, 'Actualisation impossible. Vérifiez votre connexion.');
+    }
+  }
+
+  Future<void> _confirmDelete(Product p) async {
+    final ok = await showAppConfirmDialog(
+      context,
+      title: 'Supprimer l\'article',
+      message: 'Êtes-vous sûr de vouloir supprimer « ${p.name} » ? Cette action est irréversible.',
+      icon: Icons.delete_outline_rounded,
+      confirmLabel: 'Supprimer',
+    );
+    if (!ok) return;
+    try {
+      await _service.delete(p.id);
+      if (!mounted) return;
+      showAppConfirmation(context, message: 'Article « ${p.name} » supprimé.', icon: Icons.delete_forever_rounded, color: AppColors.danger);
+      _reload();
+    } on ApiException catch (e) {
+      if (mounted) showAppError(context, 'Suppression impossible : ${e.message}');
+    } catch (_) {
+      if (mounted) showAppError(context, 'Suppression impossible. Réessayez.');
+    }
   }
 
   @override
@@ -34,8 +64,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Ajouter un article'),
         onPressed: () async {
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductFormScreen()));
-          _reload();
+          final saved = await Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductFormScreen()));
+          if (saved == true) {
+            _reload();
+            if (mounted) showAppConfirmation(context, message: 'Liste des articles actualisée.');
+          }
         },
       ),
       body: RefreshIndicator(
@@ -68,11 +101,38 @@ class _ProductsScreenState extends State<ProductsScreen> {
                       ),
                     ),
                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                    subtitle: Text('${p.category} · ${p.subCategory} · Stock: ${p.stock}', style: const TextStyle(fontSize: 11)),
-                    trailing: Text('${p.price.toStringAsFixed(0)} F', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${p.category} · ${p.subCategory} · Stock: ${p.stock}', style: const TextStyle(fontSize: 11)),
+                        Text('${p.price.toStringAsFixed(0)} F', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.gold)),
+                      ],
+                    ),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (value) {
+                        if (value == 'edit') {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => ProductFormScreen(existing: p)))
+                              .then((saved) {
+                            if (saved == true) {
+                              _reload();
+                              if (mounted) showAppConfirmation(context, message: 'Liste des articles actualisée.');
+                            }
+                          });
+                        } else if (value == 'delete') {
+                          _confirmDelete(p);
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit, size: 18), SizedBox(width: 8), Text('Modifier')])),
+                        const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete, size: 18, color: AppColors.danger), SizedBox(width: 8), Text('Supprimer', style: TextStyle(color: AppColors.danger))])),
+                      ],
+                    ),
                     onTap: () async {
-                      await Navigator.push(context, MaterialPageRoute(builder: (_) => ProductFormScreen(existing: p)));
-                      _reload();
+                      final saved = await Navigator.push(context, MaterialPageRoute(builder: (_) => ProductFormScreen(existing: p)));
+                      if (saved == true) {
+                        _reload();
+                        if (mounted) showAppConfirmation(context, message: 'Liste des articles actualisée.');
+                      }
                     },
                   ),
                 );

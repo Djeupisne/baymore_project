@@ -1,7 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../components/app_feedback.dart';
 import '../models/product.dart';
+import '../services/api_client.dart';
 import '../services/image_upload_service.dart';
 import '../services/product_service.dart';
 import '../theme/app_colors.dart';
@@ -43,10 +45,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     setState(() => _uploading = true);
     try {
       final url = await ImageUploadService().pickAndUpload(source: source);
-      if (url != null) setState(() => _images.add(url));
+      if (url != null && mounted) {
+        // Actualisation automatique : la photo apparaît immédiatement dans la galerie.
+        setState(() => _images.add(url));
+        showAppConfirmation(context, message: "Photo ajoutée à l'article (${_images.length} au total).");
+      }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Échec de l'envoi de l'image. Réessayez.")));
+        showAppError(context, "Échec de l'envoi de l'image. Réessayez.");
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -74,9 +80,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      showAppError(context, 'Le formulaire contient des erreurs. Vérifiez les champs en rouge.');
+      return;
+    }
     if (_images.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ajoutez au moins une photo.')));
+      showAppError(context, 'Ajoutez au moins une photo.');
       return;
     }
     setState(() => _saving = true);
@@ -98,7 +107,20 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       } else {
         await ProductService().update(widget.existing!.id, product);
       }
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      // Confirmation d'enregistrement : le bandeau s'affiche aussi sur l'écran
+      // des articles grâce à la racine du ScaffoldMessenger partagée.
+      showAppConfirmation(
+        context,
+        message: widget.existing == null
+            ? "Article « ${product.name} » enregistré avec succès."
+            : "Article « ${product.name} » mis à jour avec succès.",
+      );
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) showAppError(context, "Échec de l'enregistrement : ${e.message}");
+    } catch (_) {
+      if (mounted) showAppError(context, "Échec de l'enregistrement. Vérifiez votre connexion et réessayez.");
     } finally {
       if (mounted) setState(() => _saving = false);
     }

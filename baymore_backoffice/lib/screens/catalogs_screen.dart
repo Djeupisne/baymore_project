@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../components/app_feedback.dart';
 import '../models/catalog.dart';
+import '../services/api_client.dart';
 import '../services/catalog_service.dart';
 import '../theme/app_colors.dart';
 import 'catalog_form_screen.dart';
@@ -22,39 +24,43 @@ class _CatalogsScreenState extends State<CatalogsScreen> {
   }
 
   Future<void> _reload() async {
+    // Actualisation automatique de la liste après chaque action.
     setState(() => _future = _service.fetchAll());
-    await _future;
+    try {
+      await _future;
+    } on ApiException catch (e) {
+      if (mounted) showAppError(context, 'Actualisation impossible : ${e.message}');
+    } catch (_) {
+      if (mounted) showAppError(context, 'Actualisation impossible. Vérifiez votre connexion.');
+    }
   }
 
-  void _confirmDelete(BuildContext context, Catalog catalog) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger, size: 48),
-        title: const Text('Supprimer le catalogue'),
-        content: Text('Êtes-vous sûr de vouloir supprimer "${catalog.name}" ?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            ),
-            icon: const Icon(Icons.delete, size: 18),
-            label: const Text('Supprimer'),
-            onPressed: () async {
-              Navigator.pop(context);
-              await _service.delete(catalog.id);
-              _reload();
-            },
-          ),
-        ],
-      ),
+  void _afterFormSaved(bool? saved, String entityLabel) {
+    if (saved == true) {
+      _reload();
+      if (mounted) showAppConfirmation(context, message: 'Liste des $entityLabel actualisée.');
+    }
+  }
+
+  void _confirmDelete(BuildContext context, Catalog catalog) async {
+    final ok = await showAppConfirmDialog(
+      context,
+      title: 'Supprimer le catalogue',
+      message: 'Êtes-vous sûr de vouloir supprimer « ${catalog.name} » ?',
+      icon: Icons.delete_outline_rounded,
+      confirmLabel: 'Supprimer',
     );
+    if (!ok) return;
+    try {
+      await _service.delete(catalog.id);
+      if (!mounted) return;
+      showAppConfirmation(context, message: 'Catalogue « ${catalog.name} » supprimé.', icon: Icons.delete_forever_rounded, color: AppColors.danger);
+      _reload();
+    } on ApiException catch (e) {
+      if (mounted) showAppError(context, 'Suppression impossible : ${e.message}');
+    } catch (_) {
+      if (mounted) showAppError(context, 'Suppression impossible. Réessayez.');
+    }
   }
 
   @override
@@ -65,8 +71,8 @@ class _CatalogsScreenState extends State<CatalogsScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Nouveau catalogue'),
         onPressed: () async {
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogFormScreen()));
-          _reload();
+          final saved = await Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogFormScreen()));
+          _afterFormSaved(saved, 'catalogues');
         },
       ),
       body: RefreshIndicator(
@@ -115,7 +121,8 @@ class _CatalogsScreenState extends State<CatalogsScreen> {
                     trailing: PopupMenuButton<String>(
                       onSelected: (value) {
                         if (value == 'edit') {
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => CatalogFormScreen(existing: c))).then((_) => _reload());
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => CatalogFormScreen(existing: c)))
+                              .then((saved) => _afterFormSaved(saved, 'catalogues'));
                         } else if (value == 'delete') {
                           _confirmDelete(context, c);
                         }
@@ -126,8 +133,8 @@ class _CatalogsScreenState extends State<CatalogsScreen> {
                       ],
                     ),
                     onTap: () async {
-                      await Navigator.push(context, MaterialPageRoute(builder: (_) => CatalogFormScreen(existing: c)));
-                      _reload();
+                      final saved = await Navigator.push(context, MaterialPageRoute(builder: (_) => CatalogFormScreen(existing: c)));
+                      _afterFormSaved(saved, 'catalogues');
                     },
                   ),
                 );
