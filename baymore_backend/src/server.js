@@ -8,6 +8,7 @@ const { Server } = require('socket.io');
 
 const env = require('./config/env');
 const { initSocket } = require('./lib/socket');
+const { seedAdmin } = require('./utils/seedAdmin');
 
 const authRoutes = require('./routes/auth.routes');
 const productsRoutes = require('./routes/products.routes');
@@ -87,6 +88,7 @@ app.use((err, req, res, next) => {
 
 app.use((req, res) => res.status(404).json({ error: 'Route introuvable.' }));
 
-server.listen(env.port, () => {
+server.listen(env.port, async () => {
   console.log(`Baymore backend démarré sur le port ${env.port} (${env.nodeEnv})`);
+  await seedAdmin();
 });
