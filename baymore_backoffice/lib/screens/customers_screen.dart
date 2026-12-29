@@ -54,9 +54,12 @@ class _CustomersScreenState extends State<CustomersScreen> {
               itemCount: customers.length,
               itemBuilder: (context, i) {
                 final c = customers[i];
-                return Container(
+                return Card(
+                  // Material ancestor for the ListTile ink effects.
                   margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
+                  elevation: 0,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: AppColors.line)),
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: AppColors.ink,

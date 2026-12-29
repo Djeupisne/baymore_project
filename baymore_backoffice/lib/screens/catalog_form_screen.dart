@@ -163,7 +163,22 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
       );
       Navigator.pop(context, true);
     } on ApiException catch (e) {
-      if (mounted) showAppError(context, "Échec de l'enregistrement : ${e.message}");
+      if (!mounted) return;
+      if (e.message == 'NETWORK_UNCERTAIN') {
+        // Requête envoyée au serveur mais réponse jamais reçue : le catalogue
+        // est probablement enregistré. Pas de faux message d'échec, pas de
+        // relance automatique (risque de doublon) — la liste s'actualise.
+        showAppConfirmation(
+          context,
+          message: "Envoi effectué — vérification en cours. Si « ${catalog.name} » "
+              "n'apparaît pas dans la liste, réessayez plus tard.",
+          icon: Icons.cloud_sync_outlined,
+          color: AppColors.gold,
+        );
+        Navigator.pop(context, true);
+      } else {
+        showAppError(context, "Échec de l'enregistrement : ${e.message}");
+      }
     } catch (_) {
       if (mounted) showAppError(context, "Échec de l'enregistrement. Vérifiez votre connexion et réessayez.");
     } finally {
