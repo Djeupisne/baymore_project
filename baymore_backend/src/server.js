@@ -8,6 +8,7 @@ const { Server } = require('socket.io');
 
 const env = require('./config/env');
 const { initSocket } = require('./lib/socket');
+const { seedAdmin } = require('./utils/seedAdmin');
 
 const authRoutes = require('./routes/auth.routes');
 const productsRoutes = require('./routes/products.routes');
@@ -28,12 +29,8 @@ const catalogsRoutes = require('./routes/catalogs.routes');
 const app = express();
 const server = http.createServer(app);
 
-const io = new Server(server, {
-  cors: { origin: '*' }, // resserrez à votre domaine une fois en production si besoin
-});
-initSocket(io);
-
 // Configuration CORS explicite pour gérer les requêtes cross-origin
+// DOIT être placé AVANT toutes les routes et middlewares
 const corsOptions = {
   origin: true, // Accepte toutes les origines (à restreindre en production)
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -42,6 +39,16 @@ const corsOptions = {
   optionsSuccessStatus: 200,
 };
 app.use(cors(corsOptions));
+
+const io = new Server(server, {
+  cors: { origin: '*' }, // resserrez à votre domaine une fois en production si besoin
+});
+initSocket(io);
+
+// Configuration du trust proxy pour les déploiements derrière un reverse proxy (Render, etc.)
+// Nécessaire pour que express-rate-limit identifie correctement les IP via X-Forwarded-For
+app.set('trust proxy', true);
+
 app.use(helmet());
 app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
 
@@ -81,6 +88,7 @@ app.use((err, req, res, next) => {
 
 app.use((req, res) => res.status(404).json({ error: 'Route introuvable.' }));
 
-server.listen(env.port, () => {
+server.listen(env.port, async () => {
   console.log(`Baymore backend démarré sur le port ${env.port} (${env.nodeEnv})`);
+  await seedAdmin();
 });
