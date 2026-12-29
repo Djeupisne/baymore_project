@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:socket_io_client/socket_io_client.dart' as io_client;
 import '../config/api_config.dart';
 
@@ -12,9 +13,20 @@ class SocketService {
   io_client.Socket? _socket;
 
   io_client.Socket get socket {
+    // Sur Web (Render free plan) : les WebSockets sont bloqués (503).
+    // On utilise le polling HTTP, qui fonctionne sur tous les plans.
+    final transports = kIsWeb ? ['polling'] : ['websocket', 'polling'];
+
     _socket ??= io_client.io(
       ApiConfig.socketUrl,
-      io_client.OptionBuilder().setTransports(['websocket']).enableAutoConnect().build(),
+      <String, dynamic>{
+        'transports': transports,
+        'autoConnect': true,
+        'reconnection': true,
+        'reconnectionDelay': 2000,
+        'reconnectionDelayMax': 8000,
+        'reconnectionAttempts': 10,
+      },
     );
     return _socket!;
   }

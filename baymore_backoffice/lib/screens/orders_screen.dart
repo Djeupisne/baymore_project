@@ -29,9 +29,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
   void initState() {
     super.initState();
     _load();
-    // Diffusion en direct : dès qu'une commande est créée ou change de
-    // statut ailleurs (par un collègue, un paiement confirmé...), la
-    // liste se met à jour sans que le staff ait besoin de rafraîchir.
     final socket = SocketService().socket;
     _newOrderSub = _listen(socket, 'order:new', (data) {
       final order = AppOrder.fromJson(Map<String, dynamic>.from(data));
@@ -62,9 +59,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
-  /// Applique localement le nouveau statut sans attendre l'écho du socket,
-  /// pour que l'écran réagisse instantanément même si la diffusion en
-  /// direct est en retard ou indisponible.
   void _applyLocalUpdate(String orderId, AppOrder Function(AppOrder) update) {
     if (!mounted) return;
     setState(() => _orders = _orders.map((o) => o.id == orderId ? update(o) : o).toList());
@@ -82,45 +76,53 @@ class _OrdersScreenState extends State<OrdersScreen> {
     var orders = _orders;
     if (_filter != null) orders = orders.where((o) => o.status == _filter).toList();
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(spacing: 8, children: [
-            _chip(null, 'Toutes'),
-            _chip(OrderStatus.enAttente, 'Reçues'),
-            _chip(OrderStatus.priseEnCharge, 'Prises en charge'),
-            _chip(OrderStatus.enRoute, 'En route'),
-            _chip(OrderStatus.livree, 'Livrées'),
-          ]),
-        ),
-        Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-                  ? _ErrorState(message: _error!, onRetry: _load)
-                  : orders.isEmpty
-                      ? RefreshIndicator(
-                          onRefresh: _load,
-                          child: ListView(children: const [
-                            SizedBox(height: 120),
-                            Center(child: Text('Aucune commande', style: TextStyle(color: AppColors.muted))),
-                          ]),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: _load,
-                          child: ListView.builder(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            itemCount: orders.length,
-                            itemBuilder: (context, i) => _OrderCard(
-                              order: orders[i],
-                              service: _service,
-                              onLocalUpdate: _applyLocalUpdate,
-                            ),
-                          ),
-                        ),
-        ),
-      ],
+    // ✅ FIX 1 : SizedBox.expand donne une hauteur finie au Column
+    // → Expanded peut fonctionner → plus d'overflow 499356px
+    return SizedBox.expand(
+      child: Column(
+        children: [
+          // ✅ FIX 2 : Material autour du Wrap → ChoiceChip a son ancêtre Material
+          Material(
+            color: Colors.transparent,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(spacing: 8, children: [
+                _chip(null, 'Toutes'),
+                _chip(OrderStatus.enAttente, 'Reçues'),
+                _chip(OrderStatus.priseEnCharge, 'Prises en charge'),
+                _chip(OrderStatus.enRoute, 'En route'),
+                _chip(OrderStatus.livree, 'Livrées'),
+              ]),
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                ? _ErrorState(message: _error!, onRetry: _load)
+                : orders.isEmpty
+                ? RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(children: const [
+                SizedBox(height: 120),
+                Center(child: Text('Aucune commande', style: TextStyle(color: AppColors.muted))),
+              ]),
+            )
+                : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: orders.length,
+                itemBuilder: (context, i) => _OrderCard(
+                  order: orders[i],
+                  service: _service,
+                  onLocalUpdate: _applyLocalUpdate,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -160,9 +162,6 @@ class _ErrorState extends StatelessWidget {
   }
 }
 
-/// Petit adaptateur pour pouvoir "annuler" un `socket.on(...)` avec la même
-/// API qu'un StreamSubscription classique (utilisé uniquement pour le
-/// nettoyage dans dispose()).
 class _SocketOffSubscription implements StreamSubscription<dynamic> {
   final dynamic socket;
   final String event;
@@ -230,10 +229,10 @@ class _OrderCardState extends State<_OrderCard> {
     if (ok == true && nameCtrl.text.trim().isNotEmpty) {
       await widget.service.assignDriver(widget.order.id, nameCtrl.text.trim(), phoneCtrl.text.trim());
       widget.onLocalUpdate(widget.order.id, (o) => AppOrder(
-            id: o.id, userId: o.userId, items: o.items, total: o.total, deliveryMode: o.deliveryMode,
-            deliveryAddress: o.deliveryAddress, paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
-            status: o.status, driverName: nameCtrl.text.trim(), driverPhone: phoneCtrl.text.trim(), createdAt: o.createdAt,
-          ));
+        id: o.id, userId: o.userId, items: o.items, total: o.total, deliveryMode: o.deliveryMode,
+        deliveryAddress: o.deliveryAddress, paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
+        status: o.status, driverName: nameCtrl.text.trim(), driverPhone: phoneCtrl.text.trim(), createdAt: o.createdAt,
+      ));
     } else {
       throw _CancelledException();
     }
@@ -249,10 +248,10 @@ class _OrderCardState extends State<_OrderCard> {
       }
       await widget.service.advanceStatus(widget.order.id, next);
       widget.onLocalUpdate(widget.order.id, (o) => AppOrder(
-            id: o.id, userId: o.userId, items: o.items, total: o.total, deliveryMode: o.deliveryMode,
-            deliveryAddress: o.deliveryAddress, paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
-            status: next, driverName: o.driverName, driverPhone: o.driverPhone, createdAt: o.createdAt,
-          ));
+        id: o.id, userId: o.userId, items: o.items, total: o.total, deliveryMode: o.deliveryMode,
+        deliveryAddress: o.deliveryAddress, paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
+        status: next, driverName: o.driverName, driverPhone: o.driverPhone, createdAt: o.createdAt,
+      ));
     } on _CancelledException {
       // L'utilisateur a fermé la boîte de dialogue "Assigner un livreur" sans valider.
     } catch (e) {
@@ -283,10 +282,10 @@ class _OrderCardState extends State<_OrderCard> {
     try {
       await widget.service.cancel(widget.order.id);
       widget.onLocalUpdate(widget.order.id, (o) => AppOrder(
-            id: o.id, userId: o.userId, items: o.items, total: o.total, deliveryMode: o.deliveryMode,
-            deliveryAddress: o.deliveryAddress, paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
-            status: OrderStatus.annulee, driverName: o.driverName, driverPhone: o.driverPhone, createdAt: o.createdAt,
-          ));
+        id: o.id, userId: o.userId, items: o.items, total: o.total, deliveryMode: o.deliveryMode,
+        deliveryAddress: o.deliveryAddress, paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
+        status: OrderStatus.annulee, driverName: o.driverName, driverPhone: o.driverPhone, createdAt: o.createdAt,
+      ));
     } catch (e) {
       _showError(e);
     } finally {
@@ -300,9 +299,6 @@ class _OrderCardState extends State<_OrderCard> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), backgroundColor: AppColors.danger));
   }
 
-  /// Active/désactive le partage de position en direct — à utiliser par le
-  /// livreur lui-même depuis son téléphone pendant qu'il est "En route".
-  /// La position est envoyée à chaque déplacement de 30 mètres ou plus.
   Future<void> _toggleLocationSharing() async {
     if (_sharingLocation) {
       await _positionSub?.cancel();
