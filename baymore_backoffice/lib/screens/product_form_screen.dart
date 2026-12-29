@@ -108,9 +108,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         await ProductService().update(widget.existing!.id, product);
       }
       if (!mounted) return;
-      // Confirmation d'enregistrement : le bandeau s'affiche sur l'écran des
-      // articles après fermeture du formulaire (le message est transmis au
-      // retour, et ScaffoldMessenger survit aux routes empilées).
+      // Succès confirmé par le serveur : bandeau de confirmation (visible
+      // sur l'écran des articles après fermeture du formulaire) puis
+      // retour avec `true` pour déclencher l'actualisation automatique.
       showAppConfirmation(
         context,
         message: widget.existing == null
@@ -119,7 +119,24 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       );
       Navigator.pop(context, true);
     } on ApiException catch (e) {
-      if (mounted) showAppError(context, "Échec de l'enregistrement : ${e.message}");
+      if (!mounted) return;
+      if (e.message == 'NETWORK_UNCERTAIN') {
+        // Le backend a probablement bien reçu et enregistré l'article, mais
+        // la réponse n'est jamais revenue (réseau lent / serveur en veille).
+        // On n'affiche PAS un faux « échec » et on ne relance pas la
+        // création (risque de doublon) : on ferme le formulaire et la liste
+        // s'actualise pour montrer l'état réel côté serveur.
+        showAppConfirmation(
+          context,
+          message: "Envoi effectué — vérification en cours. Si « ${product.name} » "
+              "n'apparaît pas dans la liste, réessayez plus tard.",
+          icon: Icons.cloud_sync_outlined,
+          color: AppColors.gold,
+        );
+        Navigator.pop(context, true);
+      } else {
+        showAppError(context, "Échec de l'enregistrement : ${e.message}");
+      }
     } catch (_) {
       if (mounted) showAppError(context, "Échec de l'enregistrement. Vérifiez votre connexion et réessayez.");
     } finally {

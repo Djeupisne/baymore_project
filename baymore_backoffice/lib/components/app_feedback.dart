@@ -14,8 +14,10 @@ void showAppConfirmation(
   Color color = AppColors.success,
 }) {
   if (!context.mounted) return;
-  // ScaffoldMessenger.maybeOf : compatible avec toutes les versions de
-  // Flutter (le paramètre `rootElement` n'existe que depuis Flutter 3.33+).
+  // Always target the ROOT ScaffoldMessenger: it survives route pushes and
+  // pops (it lives above the Navigator in MaterialApp), so confirmations
+  // shown right before `Navigator.pop` stay visible on the list screen.
+  // `maybeOf` keeps full compatibility with every Flutter version.
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   messenger

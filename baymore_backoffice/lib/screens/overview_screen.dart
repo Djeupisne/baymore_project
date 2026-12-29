@@ -264,11 +264,14 @@ class _OverviewScreenState extends State<OverviewScreen> {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)),
-              child: Column(children: topProducts.take(3).toList().asMap().entries.map((entry) {
-                final rank = entry.key;
-                final e = entry.value;
-                final medalColor = [AppColors.gold, AppColors.muted, AppColors.sand][rank];
-                return ListTile(
+              child: Material(
+                // Material ancestor for the ListTiles below (ink effects).
+                color: Colors.transparent,
+                child: Column(children: topProducts.take(3).toList().asMap().entries.map((entry) {
+                  final rank = entry.key;
+                  final e = entry.value;
+                  final medalColor = [AppColors.gold, AppColors.muted, AppColors.sand][rank];
+                  return ListTile(
                   dense: true,
                   leading: Container(
                     width: 28, height: 28,
@@ -279,7 +282,8 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   title: Text(e.key, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                   trailing: Text('${e.value} vendus', style: const TextStyle(fontSize: 11.5, color: AppColors.muted, fontWeight: FontWeight.w700)),
                 );
-              }).toList()),
+                }).toList()),
+              ),
             ),
             const SizedBox(height: 24),
           ],

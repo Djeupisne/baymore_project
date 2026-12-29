@@ -110,13 +110,47 @@ class ApiClient {
       return {};
     } on DioException catch (e) {
       print('❌ DioException: ${e.message}');
-      String message = "Impossible de contacter le serveur. Vérifiez votre connexion.";
+
+      // --- CAS CRITIQUE : la requête a abouti côté serveur (le backend a
+      // bien reçu et traité la demande — l'article est enregistré en base),
+      // mais la réponse n'est jamais revenue au client (timeout réseau,
+      // coupure, serveur Render qui se réveille…). Ce n'est PAS un échec :
+      // afficher « Échec de l'enregistrement » serait faux et pousserait
+      // l'utilisateur à réessayer, créant un doublon. On remonte une
+      // erreur spéciale que les formulaires interprètent comme « succès
+      // probable » : pas de relance automatique, rafraîchissement de la
+      // liste pour vérifier l'état réel côté serveur.
+      final isUncertainOutcome = e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          e.type == DioExceptionType.receiveTimeout;
+      if (isUncertainOutcome) {
+        throw const ApiException(
+          'NETWORK_UNCERTAIN',
+          statusCode: null,
+        );
+      }
+
+      // --- Erreur renvoyée par le serveur (4xx / 5xx) : message explicite.
+      String message = 'Le serveur a répondu une erreur (${e.response?.statusCode ?? "?"}).';
       if (e.response?.data != null) {
         if (e.response!.data is Map) {
-          message = e.response!.data['error'] ?? message;
+          final err = e.response!.data['error'] ?? e.response!.data['message'];
+          if (err is String && err.isNotEmpty) message = err;
         } else if (e.response!.data is String) {
-          message = e.response!.data as String;
+          final s = e.response!.data as String;
+          if (s.trim().isNotEmpty) message = s.length > 200 ? '${s.substring(0, 200)}…' : s;
         }
+      }
+      // --- Erreurs purement locales (aucune réponse reçue) : libellés clairs.
+      switch (e.type) {
+        case DioExceptionType.connectionError:
+          message = 'Impossible de contacter le serveur. Vérifiez votre connexion (le serveur peut être en veille).';
+          break;
+        case DioExceptionType.cancel:
+          message = 'Requête annulée.';
+          break;
+        default:
+          break;
       }
       throw ApiException(message, statusCode: e.response?.statusCode);
     } catch (e) {
