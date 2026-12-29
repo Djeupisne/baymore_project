@@ -108,8 +108,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         await ProductService().update(widget.existing!.id, product);
       }
       if (!mounted) return;
-      // Confirmation d'enregistrement : le bandeau s'affiche aussi sur l'écran
-      // des articles grâce à la racine du ScaffoldMessenger partagée.
+      // Confirmation d'enregistrement : le bandeau s'affiche sur l'écran des
+      // articles après fermeture du formulaire (le message est transmis au
+      // retour, et ScaffoldMessenger survit aux routes empilées).
       showAppConfirmation(
         context,
         message: widget.existing == null

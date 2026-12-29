@@ -14,9 +14,10 @@ void showAppConfirmation(
   Color color = AppColors.success,
 }) {
   if (!context.mounted) return;
-  // rootElement: true → utilise le ScaffoldMessenger de la racine, ce qui
-  // garantit que le bandeau reste visible après fermeture du formulaire.
-  final messenger = ScaffoldMessenger.of(context, rootElement: true);
+  // ScaffoldMessenger.maybeOf : compatible avec toutes les versions de
+  // Flutter (le paramètre `rootElement` n'existe que depuis Flutter 3.33+).
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
   messenger
     ..clearSnackBars()
     ..showSnackBar(SnackBar(
