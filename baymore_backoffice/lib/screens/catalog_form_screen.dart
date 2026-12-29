@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../models/catalog.dart';
 import '../models/product.dart';
+import '../components/app_feedback.dart';
+import '../services/api_client.dart';
 import '../services/catalog_service.dart';
 import '../services/product_service.dart';
 import '../services/image_upload_service.dart';
@@ -56,10 +58,14 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
     setState(() => _uploading = true);
     try {
       final url = await ImageUploadService().pickAndUpload(source: ImageSource.gallery);
-      if (url != null) setState(() => _image = url);
+      if (url != null && mounted) {
+        // Actualisation automatique : l'image de couverture s'affiche immédiatement.
+        setState(() => _image = url);
+        showAppConfirmation(context, message: 'Image de couverture ajoutée au catalogue.');
+      }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Échec de l'envoi de l'image. Réessayez.")));
+        showAppError(context, "Échec de l'envoi de l'image. Réessayez.");
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -124,7 +130,10 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      showAppError(context, 'Le formulaire contient des erreurs. Vérifiez les champs en rouge.');
+      return;
+    }
     setState(() => _saving = true);
     final catalog = Catalog(
       id: widget.existing?.id ?? '',
@@ -144,7 +153,19 @@ class _CatalogFormScreenState extends State<CatalogFormScreen> {
       } else {
         await CatalogService().update(widget.existing!.id, catalog);
       }
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      // Confirmation d'enregistrement, visible aussi sur la liste des catalogues.
+      showAppConfirmation(
+        context,
+        message: widget.existing == null
+            ? 'Catalogue « ${catalog.name} » enregistré avec succès.'
+            : 'Catalogue « ${catalog.name} » mis à jour avec succès.',
+      );
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) showAppError(context, "Échec de l'enregistrement : ${e.message}");
+    } catch (_) {
+      if (mounted) showAppError(context, "Échec de l'enregistrement. Vérifiez votre connexion et réessayez.");
     } finally {
       if (mounted) setState(() => _saving = false);
     }
