@@ -8,15 +8,8 @@ import '../services/api_client.dart';
 import '../services/order_service.dart';
 import '../services/socket_service.dart';
 import '../theme/app_colors.dart';
-import 'catalog_form_screen.dart';
-import 'catalogs_screen.dart';
 import 'orders_screen.dart';
-import 'product_form_screen.dart';
-import 'products_screen.dart';
-import 'promo_code_form_screen.dart';
-import 'promo_codes_screen.dart';
-import 'returns_screen.dart';
-import 'reviews_screen.dart';
+import 'more_screen.dart';
 
 /// Tableau de bord : vue d'ensemble pour l'administrateur — chiffre
 /// d'affaires, tendance des 7 derniers jours, top produits et commandes
@@ -309,23 +302,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
             _actionRow(context, 'Confirmer les paiements Mobile Money en attente', paiementEnAttente.length, AppColors.danger, Icons.hourglass_empty, const OrdersScreen()),
           ],
           const SizedBox(height: 10),
-          _actionRow(context, 'Examiner les demandes de retour clients', 0, AppColors.plum, Icons.assignment_return_outlined, const ReturnsScreen(), alwaysShow: true),
-          const SizedBox(height: 10),
-          _actionRow(context, 'Gérer les avis clients', 0, AppColors.success, Icons.star_border_rounded, const ReviewsScreen(), alwaysShow: true),
-          const SizedBox(height: 24),
-          const Text('Catalogue & promotions', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-          const SizedBox(height: 12),
-          _actionRow(context, 'Créer un nouvel article', 0, AppColors.ink, Icons.add_shopping_cart_rounded, const ProductFormScreen(), alwaysShow: true),
-          const SizedBox(height: 10),
-          _actionRow(context, 'Parcourir et modifier les articles', 0, AppColors.ink, Icons.shopping_bag_outlined, const ProductsScreen(), alwaysShow: true),
-          const SizedBox(height: 10),
-          _actionRow(context, 'Créer un nouveau catalogue', 0, AppColors.gold, Icons.auto_stories_outlined, const CatalogFormScreen(), alwaysShow: true),
-          const SizedBox(height: 10),
-          _actionRow(context, 'Gérer les catalogues existants', 0, AppColors.gold, Icons.collections_outlined, const CatalogsScreen(), alwaysShow: true),
-          const SizedBox(height: 10),
-          _actionRow(context, 'Créer un code promo', 0, AppColors.plum, Icons.local_offer_outlined, const PromoCodeFormScreen(), alwaysShow: true),
-          const SizedBox(height: 10),
-          _actionRow(context, 'Consulter les codes promo actifs', 0, AppColors.plum, Icons.confirmation_number_outlined, const PromoCodesScreen(), alwaysShow: true),
+          _actionRow(context, 'Catalogue, promotions, retours & avis', 0, AppColors.plum, Icons.grid_view_rounded, const MoreScreen()),
         ],
       ),
     );
