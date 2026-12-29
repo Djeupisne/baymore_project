@@ -24,4 +24,13 @@ module.exports = {
     appId: process.env.ONESIGNAL_APP_ID,
     apiKey: process.env.ONESIGNAL_API_KEY,
   },
+
+  // 👇 Compte staff "seed" — alimenté par les variables Render
+  admin: {
+    email: process.env.ADMIN_EMAIL,
+    password: process.env.ADMIN_PASSWORD,
+    name: process.env.ADMIN_NAME || 'Admin',
+    role: process.env.ADMIN_ROLE || 'STAFF',
+    forceReset: process.env.ADMIN_FORCE_RESET === '1',
+  },
 };
