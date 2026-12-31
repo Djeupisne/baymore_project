@@ -124,7 +124,9 @@ class ApiClient {
           e.type == DioExceptionType.sendTimeout ||
           e.type == DioExceptionType.receiveTimeout;
       if (isUncertainOutcome) {
-        throw const ApiException(
+        // Note : pas de 'const' ici, car ApiException n'a pas de constructeur
+        // const et 'NETWORK_UNCERTAIN' n'est pas une expression constante.
+        throw ApiException(
           'NETWORK_UNCERTAIN',
           statusCode: null,
         );
