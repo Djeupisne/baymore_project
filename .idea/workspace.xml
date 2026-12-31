@@ -6,8 +6,7 @@
   <component name="ChangeListManager">
     <list default="true" id="e9455623-58d1-45d0-8021-5c9d6a6f4026" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/baymore_backoffice/lib/services/api_client.dart" beforeDir="false" afterPath="$PROJECT_DIR$/baymore_backoffice/lib/services/api_client.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/baymore_backoffice/pubspec.lock" beforeDir="false" afterPath="$PROJECT_DIR$/baymore_backoffice/pubspec.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/Dockerfile" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

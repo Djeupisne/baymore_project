@@ -5,6 +5,5 @@ COPY . .
 
 RUN cd baymore_app && flutter pub get && flutter build web --release
 
-RUN npm install -g serve
 EXPOSE 8080
-CMD ["serve", "-s", "baymore_app/build/web", "-l", "8080"]
+CMD ["python3", "-m", "http.server", "8080", "--directory", "baymore_app/build/web", "--bind", "0.0.0.0"]
